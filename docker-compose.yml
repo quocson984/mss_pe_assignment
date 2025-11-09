@@ -1,0 +1,79 @@
+services:
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "Sa_Password123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+      - ./sqlserver-init:/docker-entrypoint-initdb.d
+    networks:
+      - micro_net
+
+  account-service:
+    build: ./MSAccount_SE182727
+    container_name: account-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;encrypt=true;trustServerCertificate=true;databaseName=MSAccount
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: Sa_Password123!
+    depends_on:
+      - mssql
+    ports:
+      - "8081:8081"
+    networks:
+      - micro_net
+
+  blindbox-service:
+    build: ./MSBlindBox_SE182727
+    container_name: blindbox-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;encrypt=true;trustServerCertificate=true;databaseName=MSBlindBox
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: Sa_Password123!
+    depends_on:
+      - mssql
+    ports:
+      - "8082:8082"
+    networks:
+      - micro_net
+
+  brand-service:
+    build: ./MSBrand_SE182727
+    container_name: brand-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;encrypt=true;trustServerCertificate=true;databaseName=MSBrand
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: Sa_Password123!
+    depends_on:
+      - mssql
+    ports:
+      - "8083:8083"
+    networks:
+      - micro_net
+
+  api-gateway:
+    build: ./APIGateway_SE182727
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - account-service
+      - blindbox-service
+      - brand-service
+    environment:
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+      BLINDBOX_SERVICE_URL: http://blindbox-service:8082
+      BRAND_SERVICE_URL: http://brand-service:8083
+    networks:
+      - micro_net
+
+networks:
+  micro_net:
+
+volumes:
+  mssql_data:
